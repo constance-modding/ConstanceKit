@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  DOTNET_VERSION: 10.0.301
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check tag == manifest.json == Directory.Build.props version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest_version="$(sed '1s/^\xEF\xBB\xBF//' manifest.json | jq -r '.version')"
+          props_version="$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props | head -n1)"
+          if [ "$tag" != "$manifest_version" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' resolves to '$tag', but manifest.json declares '$manifest_version'."
+            exit 1
+          fi
+          if [ "$tag" != "$props_version" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' resolves to '$tag', but Directory.Build.props declares Version '$props_version'."
+            exit 1
+          fi
+          echo "Version $tag is consistent across tag, manifest.json and Directory.Build.props."
+
+  package:
+    needs: validate
+    uses: constance-modding/.github/.github/workflows/package-mod.yml@v1
+    with:
+      project: src/ConstanceKit/ConstanceKit.csproj
+      use-game-libs: true
+    secrets: inherit
+
+  nuget:
+    needs: [validate, package]
+    runs-on: ubuntu-latest
+    env:
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+      FEED_TOKEN: ${{ secrets.GAME_LIBS_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Configure NuGet feeds
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          cfg="$RUNNER_TEMP/nuget.ci.config"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<configuration>' '  <packageSources>' '    <clear />' \
+            '    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />' \
+            '    <add key="bepinex" value="https://nuget.bepinex.dev/v3/index.json" />' \
+            '  </packageSources>' '</configuration>' > "$cfg"
+          dotnet nuget add source "https://nuget.pkg.github.com/constance-modding/index.json" \
+            --name constance-modding --username "$ACTOR" --password "$FEED_TOKEN" \
+            --store-password-in-clear-text --configfile "$cfg"
+          echo "NUGET_CI_CONFIG=$cfg" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore src/ConstanceKit/ConstanceKit.csproj --configfile "$NUGET_CI_CONFIG"
+
+      - name: Pack
+        run: dotnet pack src/ConstanceKit/ConstanceKit.csproj -c Release --no-restore -o out
+
+      - name: Push to GitHub Packages
+        run: dotnet nuget push "out/*.nupkg" --source constance-modding --api-key "$FEED_TOKEN" --skip-duplicate
+
+      - name: Push to nuget.org
+        if: env.NUGET_API_KEY != ''
+        run: dotnet nuget push "out/*.nupkg" --source nuget.org --api-key "$NUGET_API_KEY" --skip-duplicate

@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ConstancePath Condition="'$(ConstancePath)' == ''">B:\SteamLibrary\steamapps\common\Constance</ConstancePath>
+    <ConstanceGameVersion Condition="'$(ConstanceGameVersion)' == ''">1.1.3</ConstanceGameVersion>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

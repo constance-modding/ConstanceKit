@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>HelloMod</AssemblyName>
+    <RootNamespace>HelloMod</RootNamespace>
+    <ConstanceModId>constance-modding.hellomod</ConstanceModId>
+    <ConstanceManifestPath>$(MSBuildThisFileDirectory)manifest.json</ConstanceManifestPath>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" PrivateAssets="all" />
+    <ProjectReference Include="..\..\src\ConstanceKit\ConstanceKit.csproj" />
+  </ItemGroup>
+
+  <Import Project="..\..\build\Constance.Game.targets" />
+  <Import Project="..\..\build\Constance.Deploy.targets" />
+
+</Project>

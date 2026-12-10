@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\ConstanceKit\Manifests\SemVersion.cs" Link="Manifests\SemVersion.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Manifests\SemVersionRange.cs" Link="Manifests\SemVersionRange.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Manifests\MiniJson.cs" Link="Manifests\MiniJson.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Manifests\ModManifest.cs" Link="Manifests\ModManifest.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Localization\LangTable.cs" Link="Localization\LangTable.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Settings\SettingsAttributes.cs" Link="Settings\SettingsAttributes.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Settings\SettingEntry.cs" Link="Settings\SettingEntry.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Settings\SettingsKeys.cs" Link="Settings\SettingsKeys.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Settings\SettingParser.cs" Link="Settings\SettingParser.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Settings\SettingValues.cs" Link="Settings\SettingValues.cs" />
+  </ItemGroup>
+
+</Project>

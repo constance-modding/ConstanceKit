@@ -1,0 +1,83 @@
+<Project>
+
+  <!--
+    Reusable game-reference logic for Constance mods.
+    When the game is installed locally, references the managed assemblies directly
+    (publicized so internal members are reachable). Otherwise falls back to the
+    Constance.GameLibs reference package produced by the game-libs task.
+    Import once per project; repeated imports are ignored.
+  -->
+
+  <PropertyGroup>
+    <ConstancePath Condition="'$(ConstancePath)' == ''">B:\SteamLibrary\steamapps\common\Constance</ConstancePath>
+    <ConstanceGameVersion Condition="'$(ConstanceGameVersion)' == ''">1.1.3</ConstanceGameVersion>
+    <ManagedPath>$(ConstancePath)\CONSTANCE_Data\Managed</ManagedPath>
+    <_ConstanceGameHasLocalGame Condition="Exists('$(ManagedPath)\Leo.Scripts.dll')">true</_ConstanceGameHasLocalGame>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(ConstanceGameTargetsImported)' == 'true'">
+    <_ConstanceGameTargetsDuplicate>true</_ConstanceGameTargetsDuplicate>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_ConstanceGameTargetsDuplicate)' != 'true'">
+    <ConstanceGameTargetsImported>true</ConstanceGameTargetsImported>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_ConstanceGameTargetsDuplicate)' != 'true' And '$(_ConstanceGameHasLocalGame)' == 'true'">
+    <Reference Include="Leo.Scripts">
+      <HintPath>$(ManagedPath)\Leo.Scripts.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="Constance.Core">
+      <HintPath>$(ManagedPath)\Constance.Core.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="Constance.Ui">
+      <HintPath>$(ManagedPath)\Constance.Ui.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="Constance.Entities">
+      <HintPath>$(ManagedPath)\Constance.Entities.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="Unity.Localization">
+      <HintPath>$(ManagedPath)\Unity.Localization.dll</HintPath>
+      <Private>false</Private>
+      <Publicize>true</Publicize>
+    </Reference>
+    <Reference Include="Unity.ResourceManager">
+      <HintPath>$(ManagedPath)\Unity.ResourceManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedPath)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- BepInEx.BaseLib metadata-references the legacy monolithic UnityEngine assembly;
+         the game ships it as a type-forwarding facade. -->
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedPath)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="TMPro">
+      <HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(ManagedPath)\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_ConstanceGameTargetsDuplicate)' != 'true' And '$(_ConstanceGameHasLocalGame)' != 'true'">
+    <PackageReference Include="Constance.GameLibs" Version="$(ConstanceGameVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

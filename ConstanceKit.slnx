@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/ConstanceKit/ConstanceKit.csproj" />
+  <Project Path="tests/ConstanceKit.Tests/ConstanceKit.Tests.csproj" />
+  <Project Path="examples/HelloMod/HelloMod.csproj" />
+</Solution>

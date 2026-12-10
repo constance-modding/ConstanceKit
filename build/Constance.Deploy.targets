@@ -1,0 +1,30 @@
+<Project>
+
+  <!--
+    Local Debug deploy: copies the built assembly and the mod manifest into the
+    game's BepInEx plugins folder using the installed-mod layout
+    (<id>/manifest.json + <id>/plugins/<AssemblyName>.dll).
+    Only runs for Debug builds when a game install is present and ConstanceModId is set.
+    Release/CI builds and consumers are unaffected.
+  -->
+
+  <PropertyGroup>
+    <_ConstanceDeployEnabled Condition="'$(Configuration)' == 'Debug' And '$(ConstanceModId)' != '' And Exists('$(ConstancePath)\CONSTANCE_Data\Managed')">true</_ConstanceDeployEnabled>
+  </PropertyGroup>
+
+  <Target Name="ConstanceDeployMod" AfterTargets="Build" Condition="'$(_ConstanceDeployEnabled)' == 'true'">
+    <PropertyGroup>
+      <ConstancePluginDir>$(ConstancePath)\BepInEx\plugins\$(ConstanceModId)</ConstancePluginDir>
+      <ConstanceLangDir>$(MSBuildProjectDirectory)\lang</ConstanceLangDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ConstanceLangFile Include="$(ConstanceLangDir)\**\*.json" />
+    </ItemGroup>
+    <MakeDir Directories="$(ConstancePluginDir)\plugins" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ConstancePluginDir)\plugins" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ConstanceManifestPath)" DestinationFolder="$(ConstancePluginDir)" SkipUnchangedFiles="true" Condition="'$(ConstanceManifestPath)' != '' And Exists('$(ConstanceManifestPath)')" />
+    <Copy SourceFiles="@(ConstanceLangFile)" DestinationFolder="$(ConstancePluginDir)\lang" SkipUnchangedFiles="true" Condition="Exists('$(ConstanceLangDir)')" />
+    <Message Importance="high" Text="ConstanceKit deploy: $(TargetFileName) -> $(ConstancePluginDir)" />
+  </Target>
+
+</Project>

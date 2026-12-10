@@ -1,0 +1,11 @@
+{
+  "id": "constance-modding.constancekit",
+  "name": "ConstanceKit",
+  "author": "constance-modding",
+  "version": "0.1.0",
+  "description": "Shared library for Constance mods: mod settings in the journal, game events and localization.",
+  "gameVersion": ">=1.0.0",
+  "dependencies": {},
+  "conflicts": [],
+  "repo": "https://github.com/constance-modding/ConstanceKit"
+}
