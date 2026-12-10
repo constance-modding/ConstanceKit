@@ -54,15 +54,16 @@ Getting these straight is what prevents applying a multiplier to both sides of t
 | --- | --- |
 | `Source` | The attacker, the entity that DEALS the damage. Null for environmental attacks (spikes, hazards). |
 | `Target` | The attackable component that RECEIVES the attack; `Target.Entity` is the entity behind it. |
-| `SourceIsPlayer` | True when the attacker is a player. |
+| `SourceIsPlayer` | True when the attacker is on the player side: a player entity, or an entity owned by the player (projectiles, clones), resolved through the game's owner chain (`CConEntityOwner.DetermineAggroTarget`). |
 | `TargetIsPlayer` | True when the entity behind the target is a player. |
+| `IsSelfInflicted` | True when the player is on both sides: the source side is the player and the target is the player (e.g. Corruption paint self-damage). |
 
 Rules of thumb:
 
-- A "damage dealt by the player" modifier must only touch attacks where `SourceIsPlayer` is true.
 - A "damage taken by the player" modifier must only touch attacks where `TargetIsPlayer` is true.
-- Never apply both to the same attack without checking whether the player is on both sides
-  (impossible in practice, but the semantics stay explicit).
+- A "damage dealt by the player" modifier must only touch attacks where `SourceIsPlayer` is true
+  and `IsSelfInflicted` is false, so a self-inflicted hit never gets both multipliers.
+- Recommended shape: `if (args.TargetIsPlayer) { ...taken... } else if (args.SourceIsPlayer) { ...dealt... }`.
 
 ### Mutable damage and cancellation
 

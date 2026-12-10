@@ -9,10 +9,12 @@ namespace ConstanceKit;
 /// Semantics (keep them straight to avoid applying a multiplier twice):
 /// <see cref="Source"/> is the attacker (the entity that DEALS the damage, null for environmental
 /// attacks) and <see cref="Target"/> is the attackable component that RECEIVES the attack
-/// (<c>Target.Entity</c> is the entity behind it). A "damage dealt" multiplier
-/// must only touch attacks where <see cref="SourceIsPlayer"/> is true; a "damage taken" multiplier
-/// must only touch attacks where <see cref="TargetIsPlayer"/> is true. Never apply both to the
-/// same attack without checking whether the player is on both sides.
+/// (<c>Target.Entity</c> is the entity behind it). <see cref="SourceIsPlayer"/> is true when the
+/// attacker is on the player side: a player entity or an entity owned by the player (projectiles,
+/// clones), resolved through the game's owner chain. A "damage dealt" multiplier must only touch
+/// attacks where <see cref="SourceIsPlayer"/> is true and a "damage taken" multiplier must only
+/// touch attacks where <see cref="TargetIsPlayer"/> is true; when both sides are the player
+/// (<see cref="IsSelfInflicted"/>, e.g. Corruption self-damage) apply only the taken multiplier.
 /// </para>
 /// </summary>
 public sealed class DamageEventArgs
@@ -25,6 +27,8 @@ public sealed class DamageEventArgs
         Command = command;
         OriginalDamage = command.Damage;
         Damage = command.Damage;
+        SourceIsPlayer = IsPlayerSide(source);
+        IsSelfInflicted = DamageSides.IsSelfInflicted(SourceIsPlayer, TargetIsPlayer);
     }
 
     /// <summary>The entity that deals the damage, or null for environmental attacks (spikes, hazards).</summary>
@@ -33,11 +37,27 @@ public sealed class DamageEventArgs
     /// <summary>The attackable component that receives the attack; <c>Target.Entity</c> is the entity behind it.</summary>
     public IConAttackable Target { get; }
 
-    /// <summary>True when <see cref="Source"/> is a player entity.</summary>
-    public bool SourceIsPlayer => Source is IConPlayerEntity;
+    /// <summary>
+    /// True when the attacker is on the player side: <see cref="Source"/> is a player entity, or an
+    /// entity owned by the player (projectiles, clones), resolved with the game's owner chain
+    /// (<c>CConEntityOwner.DetermineAggroTarget</c>). Computed once at event construction.
+    /// </summary>
+    public bool SourceIsPlayer { get; }
 
     /// <summary>True when the entity behind <see cref="Target"/> is a player.</summary>
     public bool TargetIsPlayer => Target?.Entity is IConPlayerEntity;
+
+    /// <summary>
+    /// True when the player is on both sides: the source side is the player and the target is the
+    /// player (e.g. Corruption paint self-damage). Apply only the "taken" multiplier in that case.
+    /// </summary>
+    public bool IsSelfInflicted { get; }
+
+    private static bool IsPlayerSide(IConEntity? entity) =>
+        entity is not null
+        && DamageSides.IsPlayerSide(
+            entity is IConPlayerEntity,
+            CConEntityOwner.DetermineAggroTarget(entity) is IConPlayerEntity);
 
     /// <summary>The original game request (direction, hit info, flags, ability id).</summary>
     public ConAttackRequest Request { get; }

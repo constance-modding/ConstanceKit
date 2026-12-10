@@ -37,7 +37,8 @@ public sealed class HelloModPlugin : BaseUnityPlugin
             return;
         }
         // Example: scale damage taken by the player. Source-side multipliers would check
-        // args.SourceIsPlayer instead, so a multiplier is never applied to both sides.
+        // args.SourceIsPlayer instead (it also covers player-owned projectiles and clones)
+        // and skip args.IsSelfInflicted, so a multiplier is never applied to both sides.
         args.Damage *= HelloSettings.DamagePower;
         if (HelloSettings.GreetOnHit)
         {

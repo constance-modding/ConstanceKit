@@ -19,6 +19,7 @@
     <Compile Include="..\..\src\ConstanceKit\Manifests\MiniJson.cs" Link="Manifests\MiniJson.cs" />
     <Compile Include="..\..\src\ConstanceKit\Manifests\ModManifest.cs" Link="Manifests\ModManifest.cs" />
     <Compile Include="..\..\src\ConstanceKit\Localization\LangTable.cs" Link="Localization\LangTable.cs" />
+    <Compile Include="..\..\src\ConstanceKit\Events\DamageSides.cs" Link="Events\DamageSides.cs" />
     <Compile Include="..\..\src\ConstanceKit\Settings\SettingsAttributes.cs" Link="Settings\SettingsAttributes.cs" />
     <Compile Include="..\..\src\ConstanceKit\Settings\SettingEntry.cs" Link="Settings\SettingEntry.cs" />
     <Compile Include="..\..\src\ConstanceKit\Settings\SettingsKeys.cs" Link="Settings\SettingsKeys.cs" />
