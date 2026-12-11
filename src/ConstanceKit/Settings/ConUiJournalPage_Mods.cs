@@ -36,6 +36,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
     private PageState _state;
     private string? _detailsModId;
     private int _lastModIndex = -1;
+    private ISelectHandler? _detailsFirst;
 
     private void OnEnable()
     {
@@ -88,6 +89,11 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
     public override bool TryGetNewSelection(out ISelectHandler selectable)
     {
         selectable = null!;
+        if (_state == PageState.Details && _detailsFirst is not null)
+        {
+            selectable = _detailsFirst;
+            return true;
+        }
         if (_items.Count == 0)
         {
             return false;
@@ -124,6 +130,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
     private void BuildList()
     {
         _items.Clear();
+        _detailsFirst = null;
         _listedMods.Clear();
         settingItemParent.DestroyAllChildren();
 
@@ -196,6 +203,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
     private void BuildDetails(ModInfo mod)
     {
         _items.Clear();
+        _detailsFirst = null;
         settingItemParent.DestroyAllChildren();
 
         IReadOnlyList<ModSetting>? settings = global::ConstanceKit.Settings.GetSettings(mod.Id);
@@ -221,8 +229,29 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
             BuildText("Category_" + category.Key, Localization.Get(mod.Id, category.Key));
             foreach (ModSetting setting in category.Value)
             {
-                BuildSettingRow(setting);
+                if (setting.IsToggleGrid)
+                {
+                    BuildToggleGrid(mod, setting);
+                }
+                else
+                {
+                    BuildSettingRow(setting);
+                }
             }
+        }
+    }
+
+    private void BuildToggleGrid(ModInfo mod, ModSetting setting)
+    {
+        var cells = new List<Selectable>();
+        GameObject? grid = ToggleGridView.Build(settingItemParent, mod.Id, setting, settingItemPrefab, key => Localization.Get(mod.Id, key), cells);
+        if (grid is null)
+        {
+            return;
+        }
+        if (_detailsFirst is null && cells.Count > 0)
+        {
+            _detailsFirst = cells[0];
         }
     }
 
@@ -234,6 +263,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
         item.Init(setting);
         item.OnSettingChanged += OnAnySettingChanged;
         _items.Add(item);
+        _detailsFirst ??= item;
         item.UpdateState(init: true);
     }
 

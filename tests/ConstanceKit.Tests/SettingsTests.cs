@@ -284,10 +284,104 @@ public class SettingsTests
         Assert.Equal(10, options.Count);
     }
 
+    [Fact]
+    public void ParseEntries_ToggleGrid_CollectsSingleBitMembers()
+    {
+        List<ModSettingEntry> entries = SettingParser.ParseEntries(typeof(GridSettings), Container);
+
+        ModSettingEntry entry = Assert.Single(entries);
+        Assert.Equal(ModSettingKind.ToggleGrid, entry.Kind);
+        Assert.Equal(3, entry.Columns);
+        Assert.Equal(new[] { "Fire", "Ice", "Wind" }, entry.EnumNames);
+        Assert.Equal(new[] { 1, 2, 8 }, entry.EnumBits);
+        Assert.Equal(new string?[] { "label.fire", null, null }, entry.EnumLabelKeys);
+        Assert.Equal(new string?[] { "icon.fire", "icon.ice", null }, entry.EnumIconKeys);
+        Assert.Empty(SettingValues.BuildOptions(entry, "default-key"));
+    }
+
+    [Fact]
+    public void ParseEntries_ToggleGridWithoutFlags_IsReported()
+    {
+        var issues = new List<string>();
+        List<ModSettingEntry> entries = SettingParser.ParseEntries(typeof(NoFlagsGridSettings), Container, issues);
+
+        Assert.Empty(entries);
+        Assert.Contains(issues, issue => issue.Contains("[Flags]", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ParseEntries_ToggleGridOnNonEnum_IsReported()
+    {
+        var issues = new List<string>();
+        List<ModSettingEntry> entries = SettingParser.ParseEntries(typeof(GridOnBoolSettings), Container, issues);
+
+        Assert.Empty(entries);
+        Assert.Single(issues);
+    }
+
+    [Fact]
+    public void ToggleGrid_BitmaskRoundTrips()
+    {
+        ModSettingEntry entry = SettingParser.ParseEntries(typeof(GridSettings), Container)[0];
+
+        object? value = SettingValues.ValueForIndex(entry, 0b1001);
+        Assert.Equal(SampleElements.Fire | SampleElements.Wind, value);
+        Assert.Equal(0b1001, SettingValues.IndexForValue(entry, value));
+        Assert.Equal(SampleElements.All, SettingValues.ValueForIndex(entry, 0b1011));
+
+        Assert.True(SettingValues.IsCellOn(entry, 0b1001, 0));
+        Assert.False(SettingValues.IsCellOn(entry, 0b1001, 1));
+        Assert.Equal(0b1011, SettingValues.ToggleCell(entry, 0b1001, 1));
+        Assert.Equal(0b1000, SettingValues.ToggleCell(entry, 0b1001, 0));
+    }
+
     private static ModSettingsAttribute Container => new("test.mod");
 
     private static ModSettingEntry Entry(ModSettingKind kind) =>
         new("test.mod", "UI", "Prop", "category.general", "setting.label", kind);
+
+    [Flags]
+    private enum SampleElements
+    {
+        None = 0,
+        [EnumValue("label.fire")]
+        [EnumIcon("icon.fire")]
+        Fire = 1,
+        [EnumIcon("icon.ice")]
+        Ice = 2,
+        Wind = 8,
+        All = Fire | Ice | Wind,
+    }
+
+    private enum PlainElements
+    {
+        A = 1,
+        B = 2,
+    }
+
+    [ModSettings("test.mod")]
+    private static class GridSettings
+    {
+        [Setting("category.general", "setting.elements")]
+        [ToggleGrid(Columns = 3)]
+        public static SampleElements Elements { get; set; } = SampleElements.All;
+    }
+
+    [ModSettings("test.mod")]
+    private static class NoFlagsGridSettings
+    {
+        [Setting("category.general", "setting.elements")]
+        [ToggleGrid]
+        public static PlainElements Elements { get; set; }
+    }
+
+    [ModSettings("test.mod")]
+    private static class GridOnBoolSettings
+    {
+        [Setting("category.general", "setting.elements")]
+        [ToggleGrid]
+        public static bool Elements { get; set; }
+    }
 
     private enum SampleDifficulty
     {

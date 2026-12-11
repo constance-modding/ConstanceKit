@@ -63,6 +63,7 @@ internal static class SettingParser
     {
         Type propertyType = property.PropertyType;
         SliderAttribute? slider = property.GetCustomAttribute<SliderAttribute>();
+        ToggleGridAttribute? grid = property.GetCustomAttribute<ToggleGridAttribute>();
 
         if (!property.CanWrite || property.GetSetMethod(nonPublic: false) is null)
         {
@@ -71,7 +72,16 @@ internal static class SettingParser
         }
 
         ModSettingKind kind;
-        if (propertyType == typeof(bool))
+        if (grid is not null)
+        {
+            if (!propertyType.IsEnum)
+            {
+                Report(issues, property, "[ToggleGrid] is only valid on [Flags] enum properties.");
+                return null;
+            }
+            kind = ModSettingKind.ToggleGrid;
+        }
+        else if (propertyType == typeof(bool))
         {
             kind = ModSettingKind.Bool;
         }
@@ -107,6 +117,10 @@ internal static class SettingParser
         if (kind == ModSettingKind.Enum)
         {
             return TryParseEnum(entry, propertyType, issues);
+        }
+        if (kind == ModSettingKind.ToggleGrid)
+        {
+            return TryParseToggleGrid(entry, propertyType, grid!, issues);
         }
         return entry;
     }
@@ -157,6 +171,58 @@ internal static class SettingParser
         entry.EnumType = enumType;
         entry.EnumNames = names;
         entry.EnumLabelKeys = labelKeys;
+        return entry;
+    }
+
+    private static ModSettingEntry? TryParseToggleGrid(ModSettingEntry entry, Type enumType, ToggleGridAttribute grid, List<string>? issues)
+    {
+        if (enumType.GetCustomAttribute<FlagsAttribute>() is null)
+        {
+            Report(issues, entry.PropertyName, "[ToggleGrid] needs an enum marked with [Flags].");
+            return null;
+        }
+        Type underlying = Enum.GetUnderlyingType(enumType);
+        if (underlying == typeof(long) || underlying == typeof(ulong))
+        {
+            Report(issues, entry.PropertyName, "[ToggleGrid] enum must use an underlying type of 32 bits or less.");
+            return null;
+        }
+        if (grid.Columns < 1)
+        {
+            Report(issues, entry.PropertyName, "[ToggleGrid] Columns must be at least 1.");
+            return null;
+        }
+
+        var names = new List<string>();
+        var labelKeys = new List<string?>();
+        var iconKeys = new List<string?>();
+        var bits = new List<int>();
+        foreach (object value in Enum.GetValues(enumType))
+        {
+            int mask = unchecked((int)Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture));
+            if (mask == 0 || (mask & (mask - 1)) != 0)
+            {
+                continue;
+            }
+            string name = value.ToString()!;
+            MemberInfo[] members = enumType.GetMember(name, BindingFlags.Public | BindingFlags.Static);
+            names.Add(name);
+            labelKeys.Add(members.Length > 0 ? members[0].GetCustomAttribute<EnumValueAttribute>()?.LabelKey : null);
+            iconKeys.Add(members.Length > 0 ? members[0].GetCustomAttribute<EnumIconAttribute>()?.IconKey : null);
+            bits.Add(mask);
+        }
+        if (names.Count == 0)
+        {
+            Report(issues, entry.PropertyName, "[ToggleGrid] enum has no single-bit members.");
+            return null;
+        }
+
+        entry.EnumType = enumType;
+        entry.EnumNames = names.ToArray();
+        entry.EnumLabelKeys = labelKeys.ToArray();
+        entry.EnumIconKeys = iconKeys.ToArray();
+        entry.EnumBits = bits.ToArray();
+        entry.Columns = grid.Columns;
         return entry;
     }
 

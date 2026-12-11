@@ -18,7 +18,7 @@ Create a `netstandard2.1` class library and reference ConstanceKit with `Exclude
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ConstanceKit" Version="0.1.*" ExcludeAssets="runtime" />
+    <PackageReference Include="ConstanceKit" Version="0.2.*" ExcludeAssets="runtime" />
     <PackageReference Include="BepInEx.Core" Version="5.4.*" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>
@@ -63,7 +63,7 @@ Every published mod carries a `manifest.json` at its repository root (the mod-db
   "description": "Short description shown in the manager.",
   "gameVersion": ">=1.0.0",
   "dependencies": {
-    "constance-modding.constancekit": "^0.1.0"
+    "constance-modding.constancekit": "^0.2.0"
   },
   "conflicts": [],
   "repo": "https://github.com/you/your-mod"

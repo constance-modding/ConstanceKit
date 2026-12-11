@@ -2,7 +2,7 @@
   "id": "constance-modding.constancekit",
   "name": "ConstanceKit",
   "author": "constance-modding",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared library for Constance mods: mod settings in the journal, game events and localization.",
   "gameVersion": ">=1.0.0",
   "dependencies": {},

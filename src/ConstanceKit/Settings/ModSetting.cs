@@ -37,6 +37,18 @@ internal sealed class ModSetting : AConGameSetting_IndexBased
 
     internal string CategoryKey => _entry.CategoryKey;
 
+    internal ModSettingEntry Entry => _entry;
+
+    internal bool IsToggleGrid => _entry.Kind == ModSettingKind.ToggleGrid;
+
+    internal bool IsCellOn(int cell) => SettingValues.IsCellOn(_entry, SelectedIndex, cell);
+
+    internal void ToggleCell(int cell)
+    {
+        SelectedIndex = SettingValues.ToggleCell(_entry, SelectedIndex, cell);
+        Apply(notify: true);
+    }
+
     public override ConLocalizationRef Label => _label;
 
     public override ConSettingsOption[] GetAvailableOptions() => _options;

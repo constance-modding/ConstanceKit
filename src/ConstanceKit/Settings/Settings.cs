@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using ConstanceKit.Core;
+using UnityEngine;
 
 namespace ConstanceKit;
 
@@ -15,6 +16,7 @@ public static class Settings
     private static readonly object Gate = new();
     private static readonly Dictionary<string, List<ModSetting>> ByMod = new(StringComparer.Ordinal);
     private static readonly HashSet<Type> RegisteredTypes = new();
+    private static readonly Dictionary<string, Func<string, Sprite?>> IconProviders = new(StringComparer.Ordinal);
     private static ModLog? _log;
     private static event Action<SettingChangedEventArgs>? Changed;
 
@@ -116,6 +118,51 @@ public static class Settings
         TryInjectActiveScene();
     }
 
+    /// <summary>
+    /// Registers the icon provider of <paramref name="modId"/>, used by <see cref="ToggleGridAttribute"/>
+    /// settings: it receives the <see cref="EnumIconAttribute"/> key of a cell and returns its sprite, or
+    /// null to show the cell without an icon. Replaces a previously registered provider of the same mod.
+    /// </summary>
+    /// <param name="modId">The mod id (BepInPlugin GUID) the provider belongs to.</param>
+    /// <param name="provider">Maps an icon key to a sprite; called on the main thread when the settings page is built.</param>
+    public static void RegisterIconProvider(string modId, Func<string, Sprite?> provider)
+    {
+        if (modId is null)
+        {
+            throw new ArgumentNullException(nameof(modId));
+        }
+        if (provider is null)
+        {
+            throw new ArgumentNullException(nameof(provider));
+        }
+        lock (Gate)
+        {
+            IconProviders[modId] = provider;
+        }
+    }
+
+    internal static Sprite? GetIcon(string modId, string iconKey)
+    {
+        Func<string, Sprite?>? provider;
+        lock (Gate)
+        {
+            IconProviders.TryGetValue(modId, out provider);
+        }
+        if (provider is null)
+        {
+            return null;
+        }
+        try
+        {
+            return provider(iconKey);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warning($"Icon provider of '{modId}' threw for key '{iconKey}': {ex.Message}");
+            return null;
+        }
+    }
+
     private static void TryResolveSettingsIcon(ModInfo mod, string modId, string icon)
     {
         string folder = mod.FolderPath;
@@ -163,6 +210,7 @@ public static class Settings
         {
             ByMod.Clear();
             RegisteredTypes.Clear();
+            IconProviders.Clear();
             Changed = null;
         }
         ModIcons.Clear();

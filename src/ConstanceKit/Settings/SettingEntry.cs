@@ -16,6 +16,9 @@ internal enum ModSettingKind
 
     /// <summary>An enum property: one option per enum member.</summary>
     Enum,
+
+    /// <summary>A [Flags] enum property with <see cref="ToggleGridAttribute"/>: one toggle per flag.</summary>
+    ToggleGrid,
 }
 
 /// <summary>
@@ -84,4 +87,13 @@ internal sealed class ModSettingEntry
     /// <see cref="EnumNames"/>; null when the member has no label attribute.
     /// </summary>
     public string?[] EnumLabelKeys { get; internal set; } = Array.Empty<string?>();
+
+    /// <summary>ToggleGrid: number of cells per row.</summary>
+    public int Columns { get; internal set; } = 2;
+
+    /// <summary>ToggleGrid: per-cell icon key (from <see cref="EnumIconAttribute"/>), aligned with <see cref="EnumNames"/>.</summary>
+    public string?[] EnumIconKeys { get; internal set; } = Array.Empty<string?>();
+
+    /// <summary>ToggleGrid: per-cell single-bit mask, aligned with <see cref="EnumNames"/>.</summary>
+    public int[] EnumBits { get; internal set; } = Array.Empty<int>();
 }

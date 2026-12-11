@@ -104,3 +104,33 @@ public sealed class EnumValueAttribute : Attribute
     /// <summary>Localization key of the member label.</summary>
     public string LabelKey { get; }
 }
+/// <summary>
+/// Gives an enum member an icon key on a <see cref="ToggleGridAttribute"/> setting. The key is resolved
+/// by the provider registered with <see cref="Settings.RegisterIconProvider"/>; without a key or a
+/// provider result the cell shows its label only.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class EnumIconAttribute : Attribute
+{
+    /// <summary>Declares the icon key of an enum member.</summary>
+    /// <param name="iconKey">Key passed to the mod's icon provider.</param>
+    public EnumIconAttribute(string iconKey)
+    {
+        IconKey = iconKey;
+    }
+
+    /// <summary>Key passed to the mod's icon provider.</summary>
+    public string IconKey { get; }
+}
+
+/// <summary>
+/// Turns a <see cref="FlagsAttribute"/> enum property into a grid of toggles on the journal "Mods" page:
+/// one cell (icon and label) per single-bit enum member, each independently on or off. The value is
+/// persisted as an int bitmask, so the enum underlying type must fit in 32 bits.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class ToggleGridAttribute : Attribute
+{
+    /// <summary>Number of cells per row; defaults to 2.</summary>
+    public int Columns { get; set; } = 2;
+}

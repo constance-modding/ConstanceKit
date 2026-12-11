@@ -72,6 +72,8 @@ internal static class SettingValues
                     options.Add(new SettingOptionSpec(FormatSliderValue(value, entry.IsInteger, entry.Step), isLocalizationKey: false));
                 }
                 break;
+            case ModSettingKind.ToggleGrid:
+                break;
             case ModSettingKind.Enum:
                 for (int i = 0; i < entry.EnumNames.Length; i++)
                 {
@@ -94,6 +96,12 @@ internal static class SettingValues
         ModSettingKind.Enum => entry.EnumNames.Length,
         _ => 0,
     };
+
+    /// <summary>Whether the bit of grid cell <paramref name="cell"/> is set in <paramref name="bits"/>.</summary>
+    public static bool IsCellOn(ModSettingEntry entry, int bits, int cell) => (bits & entry.EnumBits[cell]) != 0;
+
+    /// <summary>Returns <paramref name="bits"/> with the bit of grid cell <paramref name="cell"/> flipped.</summary>
+    public static int ToggleCell(ModSettingEntry entry, int bits, int cell) => bits ^ entry.EnumBits[cell];
 
     /// <summary>
     /// Maps a selected option index to the value to write into the setting property. Returns null for the
@@ -119,6 +127,8 @@ internal static class SettingValues
                 };
             case ModSettingKind.Slider:
                 return SliderValueForIndex(entry, index);
+            case ModSettingKind.ToggleGrid:
+                return Enum.ToObject(entry.EnumType!, index);
             case ModSettingKind.Enum:
                 Array values = Enum.GetValues(entry.EnumType!);
                 int enumIndex = Math.Clamp(index, 0, values.Length - 1);
@@ -152,6 +162,8 @@ internal static class SettingValues
                 return value is true ? 0 : 2;
             case ModSettingKind.Slider:
                 return SliderIndexForValue(entry, value);
+            case ModSettingKind.ToggleGrid:
+                return value is null ? 0 : unchecked((int)Convert.ToInt64(value, CultureInfo.InvariantCulture));
             case ModSettingKind.Enum:
                 Array enumValues = Enum.GetValues(entry.EnumType!);
                 int enumIndex = Array.IndexOf(enumValues, value);

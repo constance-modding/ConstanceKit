@@ -41,6 +41,42 @@ Values are written into the property when the user changes the option. The persi
 selected option **index**, so changing min, step or the enum member order in a mod update remaps
 saved values; append enum members only, and keep slider min/step stable across updates.
 
+### Toggle grid
+
+A `[Flags]` enum property marked with `[ToggleGrid]` is shown as one grid of toggles instead of a row:
+one cell per single-bit member (zero and composite members such as `None` or `All` are ignored),
+each cell showing an icon and a label, on or off. `Columns` defaults to 2. Cells work with mouse,
+keyboard and gamepad (move between cells, submit toggles).
+
+```csharp
+[Flags]
+public enum Groups
+{
+    None = 0,
+    [EnumValue("group.chests")] [EnumIcon("chest")] Chests = 1,
+    [EnumValue("group.doors")] [EnumIcon("door")] Doors = 2,
+    [EnumValue("group.npcs")] Npcs = 4,
+}
+
+[Setting("category.map", "setting.groups")]
+[ToggleGrid(Columns = 2)]
+public static Groups Visible { get; set; } = (Groups)7;
+```
+
+- `[EnumValue]` gives the localized cell label (member name otherwise); `[EnumIcon]` gives an icon key.
+- Icons are resolved by a per-mod provider; a missing provider or a null result shows the label only:
+
+```csharp
+Settings.RegisterIconProvider("your.id.yourmod", key => MyIcons.Load(key));
+```
+
+- The value is persisted as an int bitmask (underlying type must fit in 32 bits) under the usual
+  save key; the property initializer is the default on a fresh install. Bits are tied to member
+  values, so never renumber existing members.
+- `Settings.SettingChanged` fires on every toggle with the new flags value; the property is updated
+  first. The settings category header and ordering behave like any other row.
+- A `[Flags]` enum **without** `[ToggleGrid]` keeps the old behavior (one option per member).
+
 ## 2. Register it
 
 Call `Settings.Register` from your plugin's `Awake` (after `Localization.Register`, so labels

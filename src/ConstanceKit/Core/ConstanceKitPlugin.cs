@@ -17,7 +17,7 @@ public sealed class ConstanceKitPlugin : BaseUnityPlugin
     public const string Name = "ConstanceKit";
 
     /// <summary>The library's version.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     /// <summary>The library's own log source, shared by subsystems for debug messages.</summary>
     internal static ModLog Log = null!;
