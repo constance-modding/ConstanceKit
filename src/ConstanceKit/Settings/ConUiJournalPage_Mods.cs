@@ -30,6 +30,8 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
 
     internal static ConUiJournalPage_Mods? MainMenuInstance { get; set; }
 
+    internal ConLocalize_TMP? TitleLabel { get; set; }
+
     private readonly List<ModInfo> _listedMods = new();
     private PageState _state;
     private string? _detailsModId;
@@ -67,6 +69,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
     {
         _state = PageState.List;
         _detailsModId = null;
+        SetTitle(LibStrings.ModsPageTitle);
         BuildList();
     }
 
@@ -102,6 +105,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
         }
         _state = PageState.List;
         _detailsModId = null;
+        SetTitle(LibStrings.ModsPageTitle);
         BuildList();
         return true;
     }
@@ -170,7 +174,23 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
         _lastModIndex = index;
         _state = PageState.Details;
         _detailsModId = mod.Id;
+        SetTitle(LibStrings.TitlePrefix + mod.Id);
         BuildDetails(mod);
+    }
+
+    private void SetTitle(string key)
+    {
+        if (TitleLabel is null)
+        {
+            return;
+        }
+        TitleLabel.StringReference = new LocalizedString(
+            (TableReference)SettingsKeys.DefaultTable,
+            (TableEntryReference)SettingsKeys.BuildLocalizationKey(LibStrings.ModId, key));
+        if (TitleLabel.isActiveAndEnabled)
+        {
+            TitleLabel.Refresh();
+        }
     }
 
     private void BuildDetails(ModInfo mod)
@@ -291,15 +311,30 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
             return;
         }
 
+        const float size = 110f;
+        const float gap = 24f;
         GameObject icon = new GameObject("ModIcon", typeof(RectTransform), typeof(Image));
-        icon.transform.SetParent(item.transform, false);
         RectTransform rect = icon.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 0.5f);
         rect.anchorMax = new Vector2(0f, 0.5f);
         rect.pivot = new Vector2(0f, 0.5f);
-        rect.sizeDelta = new Vector2(64f, 64f);
-        float labelX = item.label != null ? item.label.rectTransform.anchoredPosition.x : 0f;
-        rect.anchoredPosition = new Vector2(labelX - 72f, 0f);
+        rect.sizeDelta = new Vector2(size, size);
+        if (item.label != null)
+        {
+            icon.transform.SetParent(item.label.rectTransform, false);
+            // Centers on the text area rather than the rect (top/bottom margins differ), nudged down to
+            // match the glyphs' optical center, which TMP places below the line box center.
+            Vector4 m = item.label.margin;
+            rect.anchoredPosition = new Vector2(m.x, (m.w - m.y) / 2f - 4f);
+            Vector4 margin = item.label.margin;
+            margin.x += size + gap;
+            item.label.margin = margin;
+        }
+        else
+        {
+            icon.transform.SetParent(item.transform, false);
+            rect.anchoredPosition = Vector2.zero;
+        }
         Image image = icon.GetComponent<Image>();
         image.sprite = sprite;
         image.preserveAspect = true;
@@ -310,9 +345,17 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
         string key = LibStrings.RowNamePrefix + mod.Id;
         if (RowNameEntries.Add(key))
         {
-            LibStrings.Table.Add(key, mod.Name, mod.Name);
+            string text = BuildRowName(mod);
+            LibStrings.Table.Add(key, text, text);
+            LibStrings.Table.Add(LibStrings.TitlePrefix + mod.Id, mod.Name, mod.Name);
             Localization.Refresh();
         }
+    }
+
+    private static string BuildRowName(ModInfo mod)
+    {
+        string name = "<noparse>" + mod.Name.Replace("</noparse>", string.Empty) + "</noparse>";
+        return name + " <size=55%><color=#8C8C8C>v" + mod.Version + "</color></size>";
     }
 
     private sealed class ModListRowSetting : IConGameSetting
@@ -329,7 +372,7 @@ internal sealed class ConUiJournalPage_Mods : AConUiJournalPage_GameSettings, IC
             (TableEntryReference)SettingsKeys.BuildLocalizationKey(LibStrings.ModId, LibStrings.RowNamePrefix + _mod.Id));
 
         public ConSettingsOption CurrentSelected => _mod.IsGameVersionCompatible
-            ? ConSettingsOption.Raw("v" + _mod.Version)
+            ? ConSettingsOption.Localized(SettingsKeys.BuildLocalizationKey(LibStrings.ModId, LibStrings.SettingsButton))
             : ConSettingsOption.Localized(SettingsKeys.BuildLocalizationKey(LibStrings.ModId, LibStrings.IncompatibleLabel));
 
         public float CurrentFillAmount => 0f;

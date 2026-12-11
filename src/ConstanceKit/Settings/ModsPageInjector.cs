@@ -117,6 +117,7 @@ internal static class ModsPageInjector
         ConLocalize_TMP? title = pageGo.GetComponentInChildren<ConLocalize_TMP>(includeInactive: true);
         if (title is not null)
         {
+            page.TitleLabel = title;
             title.StringReference = new LocalizedString(
                 (TableReference)SettingsKeys.DefaultTable,
                 (TableEntryReference)SettingsKeys.BuildLocalizationKey(LibStrings.ModId, LibStrings.ModsPageTitle));
